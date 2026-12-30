@@ -1,0 +1,30 @@
+{% if current_user.is_authenticated %}
+<nav class="navbar navbar-expand-sm bg-dark navbar-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">QLCCM</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#collapsibleNavbar">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="collapsibleNavbar">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link active" href="/">Danh sách căn hộ</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Lập hợp đồng</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Lập hóa đơn thu tiền</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Báo cáo doanh thu</a>
+                </li>
+            </ul>
+            <div class="d-flex align-items-center text-white gap-3">
+                <span>Xin chào, <strong>{{ current_user.ten_dang_nhap }}</strong></span>
+                <a href="/logout" class="btn btn-outline-danger btn-sm">Đăng xuất</a>
+            </div>
+        </div>
+    </div>
+</nav>
+{% endif %}
