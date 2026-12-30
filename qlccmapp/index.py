@@ -4,24 +4,82 @@ from qlccmapp import app, dao, login
 from flask_login import login_user, logout_user, login_required
 
 
+# =========================
+# UC01: QUẢN LÝ DANH SÁCH CĂN HỘ
+# =========================
 @app.route('/')
 @login_required
 def index():
-    can_hos = dao.load_can_ho(
-        kw=request.args.get('kw'),
-        tinh_trang=request.args.get('tinh_trang'),
-        page=int(request.args.get('page', 1))
-    )
+    kw = request.args.get('kw')
+    tinh_trang = request.args.get('tinh_trang')
+    page = request.args.get('page', 1, type=int)
 
+    can_hos = dao.load_can_ho(kw=kw, tinh_trang=tinh_trang, page=page)
     page_size = app.config['PAGE_SIZE']
 
     return render_template(
         'index.html',
         can_hos=can_hos,
-        pages=math.ceil(dao.count_can_ho() / page_size)
+        pages=math.ceil(dao.count_can_ho() / page_size),
+        current_page=page,
+        kw=kw,
+        tinh_trang=tinh_trang
     )
 
 
+@app.route('/can-ho/add', methods=['POST'])
+@login_required
+def add_can_ho_view():
+    id = request.form.get('id')
+    dien_tich = request.form.get('dien_tich', type=int)
+    loai_phong = request.form.get('loai_phong')
+    tinh_trang = request.form.get('tinh_trang', 'Trống')
+    quy_dinh_id = request.form.get('quy_dinh_id', type=int)
+
+    ok, msg = dao.add_can_ho(id, dien_tich, loai_phong, tinh_trang, quy_dinh_id)
+    flash(msg, 'success' if ok else 'danger')
+    return redirect('/')
+
+
+@app.route('/can-ho/update/<can_ho_id>', methods=['POST'])
+@login_required
+def update_can_ho_view(can_ho_id):
+    dien_tich = request.form.get('dien_tich', type=int)
+    loai_phong = request.form.get('loai_phong')
+    tinh_trang = request.form.get('tinh_trang')
+    quy_dinh_id = request.form.get('quy_dinh_id', type=int)
+
+    ok, msg = dao.update_can_ho(can_ho_id, dien_tich, loai_phong, tinh_trang, quy_dinh_id)
+    flash(msg, 'success' if ok else 'danger')
+    return redirect('/')
+
+
+@app.route('/can-ho/delete/<can_ho_id>', methods=['POST'])
+@login_required
+def delete_can_ho_view(can_ho_id):
+    ok, msg = dao.delete_can_ho(can_ho_id)
+    flash(msg, 'success' if ok else 'danger')
+    return redirect('/')
+
+
+# =========================
+# UC02: LẬP HỢP ĐỒNG (Bạn cùng nhóm)
+# =========================
+
+
+# =========================
+# UC03: LẬP HÓA ĐƠN THU TIỀN (Phần của bạn)
+# =========================
+
+
+# =========================
+# UC04: BÁO CÁO DOANH THU (Bạn cùng nhóm)
+# =========================
+
+
+# =========================
+# ĐĂNG NHẬP / ĐĂNG XUẤT
+# =========================
 @app.route('/login')
 def login_view():
     return render_template('login.html')
