@@ -1,0 +1,87 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}Thay đổi quy định - QLCCM{% endblock %}
+
+{% block content %}
+<h3 class="fw-bold mb-3">Thay đổi quy định chung</h3>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white fw-bold">
+        Cập nhật quy định mới (Áp dụng cho toàn chung cư)
+    </div>
+    <div class="card-body">
+        <form method="post" action="/quy-dinh" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Giá điện (VNĐ/kWh)</label>
+                <input type="number" class="form-control" name="gia_dien" min="0"
+                       value="{{ qd_hien_hanh.gia_dien if qd_hien_hanh else 3500 }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Giá nước (VNĐ/m³)</label>
+                <input type="number" class="form-control" name="gia_nuoc" min="0"
+                       value="{{ qd_hien_hanh.gia_nuoc if qd_hien_hanh else 15000 }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Phí dịch vụ (VNĐ/người)</label>
+                <input type="number" class="form-control" name="phi_dv" min="0"
+                       value="{{ qd_hien_hanh.phi_dv if qd_hien_hanh else 200000 }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Số người tối đa/phòng</label>
+                <input type="number" class="form-control" name="so_nguoi_toi_da" min="1"
+                       value="{{ qd_hien_hanh.so_nguoi_toi_da if qd_hien_hanh else 4 }}" required>
+            </div>
+            <div class="col-12 text-end">
+                <button type="submit" class="btn btn-success">Lưu quy định mới</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Bảng lịch sử quy định -->
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white fw-bold">
+        Lịch sử quy định
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã QĐ</th>
+                    <th>Giá điện</th>
+                    <th>Giá nước</th>
+                    <th>Phí DV (/người)</th>
+                    <th>Số người tối đa</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for qd in lich_su_qd %}
+                <tr>
+                    <td class="fw-bold">#{{ qd.id }}</td>
+                    <td>{{ "{:,.0f}".format(qd.gia_dien) }} đ</td>
+                    <td>{{ "{:,.0f}".format(qd.gia_nuoc) }} đ</td>
+                    <td>{{ "{:,.0f}".format(qd.phi_dv) }} đ</td>
+                    <td>{{ qd.so_nguoi_toi_da }} người</td>
+                    <td>
+                        {% if loop.first %}
+                        <span class="badge bg-success">Đang áp dụng</span>
+                        {% else %}
+                        <form method="post" action="/quy-dinh/ap-dung-lai/{{ qd.id }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                Áp dụng lại
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-3">Chưa có quy định nào.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

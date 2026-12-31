@@ -1,7 +1,7 @@
 import math
 from flask import render_template, request, redirect, flash
 from qlccmapp import app, dao, login
-from flask_login import login_user, logout_user, login_required
+from flask_login import login_user, logout_user, login_required, current_user
 
 
 # =========================
@@ -120,6 +120,114 @@ def load_user(user_id):
     return dao.get_user_by_id(user_id)
 
 
+# =========================
+# YÊU CẦU 5: THAY ĐỔI QUY ĐỊNH
+# =========================
+@app.route('/quy-dinh', methods=['GET', 'POST'])
+@login_required
+def quy_dinh_view():
+    if request.method == 'POST':
+        gia_dien = request.form.get('gia_dien', type=float)
+        gia_nuoc = request.form.get('gia_nuoc', type=float)
+        phi_dv = request.form.get('phi_dv', type=float)
+        so_nguoi_toi_da = request.form.get('so_nguoi_toi_da', type=int)
+
+        ok, msg = dao.add_quy_dinh(
+            gia_dien=gia_dien,
+            gia_nuoc=gia_nuoc,
+            phi_dv=phi_dv,
+            so_nguoi_toi_da=so_nguoi_toi_da,
+            nguoi_quan_ly_id=current_user.id
+        )
+        flash(msg, 'success' if ok else 'danger')
+        return redirect('/quy-dinh')
+
+    qd_hien_hanh = dao.get_quy_dinh_hien_hanh()
+    lich_su_qd = dao.QuyDinh.query.order_by(dao.QuyDinh.id.desc()).all()
+
+    return render_template(
+        'quy_dinh.html',
+        qd_hien_hanh=qd_hien_hanh,
+        lich_su_qd=lich_su_qd
+    )
+
+
+@app.route('/quy-dinh/ap-dung-lai/<int:qd_id>', methods=['POST'])
+@login_required
+def ap_dung_lai_quy_dinh(qd_id):
+    qd_cu = dao.QuyDinh.query.get(qd_id)
+    if not qd_cu:
+        flash("Không tìm thấy quy định!", "danger")
+        return redirect('/quy-dinh')
+
+    ok, msg = dao.add_quy_dinh(
+        gia_dien=qd_cu.gia_dien,
+        gia_nuoc=qd_cu.gia_nuoc,
+        phi_dv=qd_cu.phi_dv,
+        so_nguoi_toi_da=qd_cu.so_nguoi_toi_da,
+        nguoi_quan_ly_id=current_user.id
+    )
+    flash(f"Đã áp dụng lại mức giá từ QĐ #{qd_cu.id}!" if ok else msg, "success" if ok else "danger")
+    return redirect('/quy-dinh')
+
+
+# =========================
+# UC03: LẬP HÓA ĐƠN THU TIỀN (Phần của bạn)
+# =========================
+@app.route('/hoa-don', methods=['GET', 'POST'])
+@login_required
+def hoa_don_view():
+    if request.method == 'POST':
+        hop_dong_id = request.form.get('hop_dong_id', type=int)
+        thang_str = request.form.get('thang')  # Định dạng YYYY-MM từ <input type="month">
+        chi_so_dien_moi = request.form.get('chi_so_dien_moi', type=int)
+        chi_so_nuoc_moi = request.form.get('chi_so_nuoc_moi', type=int)
+
+        if not thang_str:
+            flash("Vui lòng chọn tháng lập hóa đơn!", "danger")
+            return redirect('/hoa-don')
+
+        nam, thang = map(int, thang_str.split('-'))
+
+        ok, msg = dao.add_hoa_don(
+            hop_dong_id=hop_dong_id,
+            nam=nam,
+            thang=thang,
+            chi_so_dien_moi=chi_so_dien_moi,
+            chi_so_nuoc_moi=chi_so_nuoc_moi,
+            nguoi_quan_ly_id=current_user.id
+        )
+        flash(msg, 'success' if ok else 'danger')
+        return redirect('/hoa-don')
+
+    hop_dongs = dao.load_hop_dong_hieu_luc()
+    hoa_dons = dao.load_hoa_don()
+    qd_hien_hanh = dao.get_quy_dinh_hien_hanh()
+
+    # Chuẩn bị sẵn chỉ số cũ cho từng hợp đồng để hiển thị gợi ý trên giao diện
+    chi_so_cu_map = {}
+    for hd in hop_dongs:
+        chi_so_cu_map[hd.id] = dao.get_chi_so_cu_gan_nhat(hd.id)
+
+    return render_template(
+        'hoa_don.html',
+        hop_dongs=hop_dongs,
+        hoa_dons=hoa_dons,
+        qd_hien_hanh=qd_hien_hanh,
+        chi_so_cu_map=chi_so_cu_map
+    )
+
+
+@app.route('/hoa-don/thanh-toan/<int:hoa_don_id>', methods=['POST'])
+@login_required
+def thanh_toan_hoa_don_view(hoa_don_id):
+    ok, msg = dao.thanh_toan_hoa_don(hoa_don_id)
+    flash(msg, 'success' if ok else 'danger')
+    return redirect('/hoa-don')
+
+
 if __name__ == '__main__':
     with app.app_context():
         app.run(debug=True)
+
+

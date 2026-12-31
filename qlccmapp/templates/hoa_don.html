@@ -1,0 +1,137 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}Lập hóa đơn thu tiền - QLCCM{% endblock %}
+
+{% block content %}
+<h3 class="fw-bold mb-3">Lập hóa đơn thu tiền phòng</h3>
+
+<!-- Biểu mẫu lập hóa đơn -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white fw-bold">
+        Tạo hóa đơn mới
+    </div>
+    <div class="card-body">
+        {% if qd_hien_hanh %}
+        <div class="alert alert-info py-2 mb-3 small">
+            <strong>Đơn giá hiện hành (QĐ #{{ qd_hien_hanh.id }}):</strong>
+            Điện: {{ "{:,.0f}".format(qd_hien_hanh.gia_dien) }}đ/kWh |
+            Nước: {{ "{:,.0f}".format(qd_hien_hanh.gia_nuoc) }}đ/m³ |
+            Phí DV: {{ "{:,.0f}".format(qd_hien_hanh.phi_dv) }}đ/người
+        </div>
+        {% endif %}
+
+        {% if hop_dongs %}
+        <form method="post" action="/hoa-don" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Chọn hợp đồng (phòng đang thuê)</label>
+                <select class="form-select" name="hop_dong_id" id="hopDongSelect" required>
+                    {% for hd in hop_dongs %}
+                    <option value="{{ hd.id }}"
+                            data-dien-cu="{{ chi_so_cu_map[hd.id][0] }}"
+                            data-nuoc-cu="{{ chi_so_cu_map[hd.id][1] }}">
+                        Phòng {{ hd.can_ho_id }} - {{ hd.so_nguoi_o }} người ({{ "{:,.0f}".format(hd.gia_thue) }}đ)
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tháng</label>
+                <input type="month" class="form-control" name="thang" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">
+                    Chỉ số điện mới
+                    <small class="text-muted">(Cũ: <span id="dienCuLabel">{{ chi_so_cu_map[hop_dongs[0].id][0] }}</span>)</small>
+                </label>
+                <input type="number" class="form-control" name="chi_so_dien_moi" min="0" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">
+                    Chỉ số nước mới
+                    <small class="text-muted">(Cũ: <span id="nuocCuLabel">{{ chi_so_cu_map[hop_dongs[0].id][1] }}</span>)</small>
+                </label>
+                <input type="number" class="form-control" name="chi_so_nuoc_moi" min="0" required>
+            </div>
+            <div class="col-12 text-end">
+                <button type="submit" class="btn btn-success">Lập hóa đơn</button>
+            </div>
+        </form>
+        {% else %}
+        <div class="text-muted">Hiện chưa có hợp đồng nào đang hiệu lực để lập hóa đơn.</div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Danh sách hóa đơn đã lập -->
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white fw-bold">
+        Danh sách hóa đơn tiền phòng
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã HĐ</th>
+                    <th>Tháng</th>
+                    <th>Hợp đồng</th>
+                    <th>Tiền phòng</th>
+                    <th>Tiền điện</th>
+                    <th>Tiền nước</th>
+                    <th>Phí DV</th>
+                    <th>Tổng cộng</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in hoa_dons %}
+                <tr>
+                    <td class="fw-bold">#{{ h.id }}</td>
+                    <td>{{ h.thang.strftime('%m/%Y') if h.thang else '' }}</td>
+                    <td>HĐ #{{ h.hop_dong_id }}</td>
+                    <td>{{ "{:,.0f}".format(h.tien_phong) }}đ</td>
+                    <td>{{ "{:,.0f}".format(h.tien_dien) }}đ</td>
+                    <td>{{ "{:,.0f}".format(h.tien_nuoc) }}đ</td>
+                    <td>{{ "{:,.0f}".format(h.phi_dv) }}đ</td>
+                    <td class="fw-bold text-primary">{{ "{:,.0f}".format(h.tong_cong) }}đ</td>
+                    <td>
+                        {% if h.trang_thai_thanh_toan %}
+                            <span class="badge bg-success">Đã thanh toán</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">Chưa thanh toán</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if not h.trang_thai_thanh_toan %}
+                        <form method="post" action="/hoa-don/thanh-toan/{{ h.id }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-success">
+                                Xác nhận đã thu
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" class="text-center text-muted py-4">Chưa có hóa đơn nào.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Tự động đổi chỉ số điện/nước cũ khi đổi phòng trong dropdown -->
+<script>
+    const hdSelect = document.getElementById('hopDongSelect');
+    if (hdSelect) {
+        hdSelect.addEventListener('change', function () {
+            const opt = this.options[this.selectedIndex];
+            document.getElementById('dienCuLabel').textContent = opt.getAttribute('data-dien-cu') || '0';
+            document.getElementById('nuocCuLabel').textContent = opt.getAttribute('data-nuoc-cu') || '0';
+        });
+    }
+</script>
+{% endblock %}
