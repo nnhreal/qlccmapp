@@ -20,7 +20,7 @@ def index():
     return render_template(
         'index.html',
         can_hos=can_hos,
-        pages=math.ceil(dao.count_can_ho() / page_size),
+        pages=math.ceil(dao.count_can_ho(kw=kw, tinh_trang=tinh_trang) / page_size),
         current_page=page,
         kw=kw,
         tinh_trang=tinh_trang

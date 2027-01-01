@@ -1,4 +1,6 @@
 import hashlib
+from idlelib import query
+
 from sqlalchemy import func
 from qlccmapp import app, db
 from qlccmapp.models import NguoiQuanLy, QuyDinh, CanHo, HopDong, HoaDonTienPhong
@@ -29,8 +31,16 @@ def load_quy_dinh():
     return QuyDinh.query.order_by(QuyDinh.id.asc()).all()
 
 
-def count_can_ho():
-    return CanHo.query.count()
+def count_can_ho(kw=None, tinh_trang=None):
+    truy_van = CanHo.query
+    if kw:
+        kw = kw.strip()
+        truy_van = truy_van.filter((CanHo.id.contains(kw)) | (CanHo.loai_phong.contains(kw)))
+
+    if tinh_trang:
+        truy_van = truy_van.filter(CanHo.tinh_trang == tinh_trang)
+
+    return truy_van.count()
 
 
 def count_can_ho_by_tinh_trang():
