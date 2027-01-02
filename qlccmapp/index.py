@@ -172,7 +172,7 @@ def ap_dung_lai_quy_dinh(qd_id):
 
 
 # =========================
-# UC03: LẬP HÓA ĐƠN THU TIỀN (Phần của bạn)
+# UC03: LẬP HÓA ĐƠN THU TIỀN
 # =========================
 @app.route('/hoa-don', methods=['GET', 'POST'])
 @login_required
